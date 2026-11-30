@@ -1,0 +1,9 @@
+# Home Assistant reads state and discovery and sends commands.
+user homeassistant
+topic readwrite homeassistant/#
+topic readwrite zigbee2mqtt/#
+
+# Zigbee2MQTT publishes state and discovery and receives commands.
+user zigbee2mqtt
+topic readwrite zigbee2mqtt/#
+topic readwrite homeassistant/#

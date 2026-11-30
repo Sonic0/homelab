@@ -1,0 +1,117 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mosquitto
+  labels:
+    app.kubernetes.io/name: mosquitto
+spec:
+  replicas: 1
+  # Do not run two brokers against the same persistence directory.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mosquitto
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mosquitto
+    spec:
+      # Only the two opted-in workers run the Longhorn CSI plugin.
+      nodeSelector:
+        node.longhorn.io/create-default-disk: "true"
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1883
+        runAsGroup: 1883
+        fsGroup: 1883
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: prepare-auth
+          image: docker.io/library/eclipse-mosquitto
+          command: ["/bin/sh", "/mosquitto/config/prepare-auth.sh"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: config
+              mountPath: /mosquitto/config
+              readOnly: true
+            - name: runtime-config
+              mountPath: /etc/mosquitto
+            - name: plain
+              mountPath: /mosquitto/plain
+              readOnly: true
+            # mosquitto_passwd uses /tmp even with an absolute password-file path.
+            - name: auth-scratch
+              mountPath: /tmp
+            - name: data
+              mountPath: /var/lib/mosquitto
+      containers:
+        - name: mosquitto
+          image: docker.io/library/eclipse-mosquitto
+          args: ["/usr/sbin/mosquitto", "-c", "/etc/mosquitto/mosquitto.conf"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: mqtt
+              containerPort: 1883
+          readinessProbe:
+            tcpSocket:
+              port: mqtt
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: mqtt
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: runtime-config
+              mountPath: /etc/mosquitto
+              readOnly: true
+            - name: data
+              mountPath: /var/lib/mosquitto
+      volumes:
+        - name: config
+          configMap:
+            name: mosquitto-config
+        - name: runtime-config
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        - name: auth-scratch
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        - name: plain
+          secret:
+            secretName: mosquitto-users
+            # The projected files are readable by the init process via fsGroup.
+            defaultMode: 0440
+            items:
+              - key: homeassistant
+                path: homeassistant
+              - key: zigbee2mqtt
+                path: zigbee2mqtt
+        - name: data
+          persistentVolumeClaim:
+            claimName: mosquitto-data

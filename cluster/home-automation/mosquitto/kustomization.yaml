@@ -1,0 +1,24 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: home-automation
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: home-automation
+resources:
+  - externalsecret.yaml
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml
+  - networkpolicy.yaml
+configMapGenerator:
+  - name: mosquitto-config
+    # Kustomize rolls the Deployment whenever configuration, ACL or init code changes.
+    files:
+      - config/mosquitto.conf
+      - config/acl
+      - config/prepare-auth.sh
+images:
+  - name: docker.io/library/eclipse-mosquitto
+    newTag: 2.1.4-alpine
+    digest: sha256:339bc867f81aff6a22c106563858b2b52612b38e4aa783d8a8e018202168d984
