@@ -1,0 +1,36 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vault-home-automation-mosquitto
+  namespace: external-secrets
+# ESO requests the JWT; workload pods never use this identity.
+automountServiceAccountToken: false
+---
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: vault-home-automation
+spec:
+  conditions:
+    - namespaces:
+        - home-automation
+  provider:
+    vault:
+      server: https://vault-native.vault-native.svc.cluster.local:8200
+      path: secret
+      version: v2
+      caProvider:
+        type: ConfigMap
+        name: vault-ca
+        namespace: external-secrets
+        key: ca.crt
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: eso-home-automation-mosquitto
+          serviceAccountRef:
+            name: vault-home-automation-mosquitto
+            namespace: external-secrets
+            audiences:
+              - vault

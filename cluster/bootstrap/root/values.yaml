@@ -1,3 +1,4 @@
+---
 repo: https://github.com/Sonic0/homelab
 revision: main
 
@@ -12,3 +13,8 @@ appsets:
   - name: platform
   - name: apps
     namespace: apps
+  - name: home-automation
+    namespace: home-automation
+    # Labels on the generated Applications, used by Argo CD notification selectors.
+    applicationLabels:
+      appset: home-automation
