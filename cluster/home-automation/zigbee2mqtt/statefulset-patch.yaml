@@ -1,0 +1,55 @@
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: zigbee2mqtt
+  # Match the namespace already present in the Helm-rendered StatefulSet.
+  namespace: home-automation
+spec:
+  template:
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: zigbee2mqtt
+          securityContext:
+            # Replace this map after Helm coalescing; the chart restores SYS_ADMIN.
+            capabilities:
+              $patch: replace
+              drop: [ALL]
+          readinessProbe:
+            tcpSocket:
+              port: web
+            periodSeconds: 10
+      initContainers:
+        - name: seed-configuration
+          image: docker.io/koenkk/zigbee2mqtt:2.14
+          imagePullPolicy: Always
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              umask 077
+              pending=$(mktemp /app/data/.configuration.XXXXXXXX)
+              trap 'rm -f "$pending"' EXIT
+              cp /git-config/configuration.yaml "$pending"
+              mv -f "$pending" /app/data/configuration.yaml
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 32Mi
+          volumeMounts:
+            - name: git-config
+              mountPath: /git-config
+              readOnly: true
+            - name: data-volume
+              mountPath: /app/data
+      volumes:
+        - name: git-config
+          configMap:
+            name: zigbee2mqtt-config

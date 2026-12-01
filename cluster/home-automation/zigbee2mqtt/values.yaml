@@ -1,0 +1,75 @@
+---
+zigbee2mqtt:
+  image:
+    repository: docker.io/koenkk/zigbee2mqtt
+    # Resolve patches within the chosen minor stream on container start.
+    tag: "2.14"
+    pullPolicy: Always
+
+  # Seed the Git-owned native v5 configuration with a small non-root init.
+  configmap:
+    enabled: false
+
+  service:
+    type: ClusterIP
+
+  statefulset:
+    nodeSelector:
+      node.longhorn.io/create-default-disk: "true"
+    storage:
+      enabled: true
+      storageClassName: longhorn-retain
+      size: 1Gi
+    secrets:
+      name: zigbee2mqtt-secret
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+      seccompProfile:
+        type: RuntimeDefault
+    # The upstream defaults are for USB access; the Ethernet coordinator needs no privileges.
+    securityContext:
+      privileged: false
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        add: null
+        drop: [ALL]
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 384Mi
+
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    annotations:
+      traefik.ingress.kubernetes.io/router.entrypoints: websecure
+      traefik.ingress.kubernetes.io/router.tls: "true"
+      cert-manager.io/cluster-issuer: local-root-ca
+      cert-manager.io/subject-organizations: Homelab
+      cert-manager.io/subject-organizationalunits: Deployment
+      gethomepage.dev/enabled: "true"
+      gethomepage.dev/description: Zigbee2MQTT bridge
+      gethomepage.dev/group: Home automation
+      gethomepage.dev/icon: zigbee2mqtt.png
+      gethomepage.dev/name: Zigbee2MQTT
+    hosts:
+      - host: z2m.srv.home.lan
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: zigbee2mqtt-tls
+        hosts:
+          - z2m.srv.home.lan
+
+  # These values are still used by the chart's StatefulSet when its ConfigMap is disabled.
+  zigbee2mqtt:
+    timezone: Europe/Rome
+    frontend:
+      port: 8080
