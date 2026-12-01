@@ -2,4 +2,4 @@ external-secrets:
   namespace: external-secrets
   installCRDs: true
   prometheus:
-    enabled: true
+    enabled: false
