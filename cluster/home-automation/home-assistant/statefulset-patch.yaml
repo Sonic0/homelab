@@ -1,0 +1,11 @@
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: home-assistant
+  namespace: home-automation
+spec:
+  template:
+    spec:
+      # Integrations need no Kubernetes API credentials.
+      automountServiceAccountToken: false
