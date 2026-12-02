@@ -1,0 +1,9 @@
+---
+apiVersion: v2
+name: home-assistant
+version: 0.0.1
+description: Home Assistant for home automation
+dependencies:
+  - name: home-assistant
+    version: 0.3.86
+    repository: https://pajikos.github.io/home-assistant-helm-chart/

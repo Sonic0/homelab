@@ -25,7 +25,7 @@ advanced:
   network_key: '!secret.yaml network_key'
   pan_id: 62383
   ext_pan_id: [100, 199, 88, 116, 169, 187, 45, 161]
-  channel: 25
+  channel: 11
   last_seen: ISO_8601
   log_level: info
   enable_external_js: false
