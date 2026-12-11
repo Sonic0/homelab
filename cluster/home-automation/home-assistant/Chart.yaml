@@ -5,5 +5,5 @@ version: 0.0.1
 description: Home Assistant for home automation
 dependencies:
   - name: home-assistant
-    version: 0.3.86
+    version: 0.3.95
     repository: https://pajikos.github.io/home-assistant-helm-chart/
